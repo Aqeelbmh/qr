@@ -1,4 +1,4 @@
-name: Build and Test
+name: Build and Deploy
 
 on:
   push:
@@ -34,3 +34,43 @@ jobs:
 
     - name: Run tests (if any)
       run: npm test
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Use Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18.x'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build for GitHub Pages
+      run: |
+        # If you're deploying to a custom domain, uncomment the following line and replace with your domain
+        # echo 'your-domain.com' > out/CNAME
+        
+        # Build the project
+        npm run build
+        
+        # Export static files (for static hosting like GitHub Pages)
+        npm run build && npx next export
+        
+      env:
+        # If you're not using a custom domain, you might need to set the base path
+        # NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+
+    - name: Deploy to GitHub Pages
+      uses: peaceiris/actions-gh-pages@v3
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: ./out
+        # If you're using a custom domain, uncomment the following line
+        # cname: your-domain.com
